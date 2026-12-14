@@ -1,0 +1,31 @@
+{{define "content"}}
+<div class="page-head"><div><h1>Settings</h1><p>Preferences are stored locally. Server limits such as worker counts are set when the server starts.</p></div></div>
+<div class="grid cols-2">
+  <section class="card"><div class="card-head"><div><h2>Interface</h2><p>Stored in this browser only.</p></div></div>
+    <div class="card-body stack">
+      <fieldset class="field" id="theme-set"><span>Theme</span>
+        <div class="row">
+          <label class="check"><input type="radio" name="theme" value="light"><span>Light</span></label>
+          <label class="check"><input type="radio" name="theme" value="dark"><span>Dark</span></label>
+          <label class="check"><input type="radio" name="theme" value="system"><span>Follow system</span></label>
+        </div></fieldset>
+    </div></section>
+  <section class="card"><div class="card-head"><div><h2>System</h2></div></div><div class="card-body" id="sys"></div></section>
+  <form class="card" id="dns-form" novalidate><div class="card-head"><div><h2>DNS defaults</h2><p>Used when a request does not choose a resolver.</p></div></div>
+    <div class="card-body stack">
+      <label class="field"><span>Default resolver</span><input type="text" id="s-res" autocomplete="off" spellcheck="false"></label>
+      <div class="form-grid"><label class="field"><span>Timeout (ms)</span><input type="number" id="s-timeout" min="200" max="15000" step="100"></label>
+        <label class="field"><span>Retries</span><input type="number" id="s-retries" min="0" max="5"></label></div>
+      <label class="field"><span>Propagation resolvers</span><textarea id="s-prop" rows="5" spellcheck="false"></textarea><small class="hint">One per line, 2–8 resolvers.</small></label>
+      <div><button class="btn primary" type="submit" id="dns-save">Save DNS settings</button></div>
+    </div></form>
+  <form class="card" id="hook-form" novalidate><div class="card-head"><div><h2>Notifications</h2><p>POSTs a JSON payload to your webhook when monitoring raises an alert.</p></div></div>
+    <div class="card-body stack">
+      <label class="check"><input type="checkbox" id="w-on"><span>Enable webhook notifications</span></label>
+      <label class="field"><span>Webhook URL</span><input type="url" id="w-url" placeholder="https://hooks.example.com/dns-sentinel" autocomplete="off"></label>
+      <label class="field"><span>Minimum severity</span><select id="w-sev"><option>INFO</option><option>WARNING</option><option>CRITICAL</option></select></label>
+      <div class="row"><button class="btn primary" type="submit" id="hook-save">Save notifications</button><button class="btn" type="button" id="hook-test">Send test</button></div>
+    </div></form>
+</div>
+<section class="card mt"><div class="card-head"><div><h2>Security score methodology</h2><p>Exactly how posture scores are calculated.</p></div></div><div class="card-body" id="method"></div></section>
+{{end}}

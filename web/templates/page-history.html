@@ -1,0 +1,27 @@
+{{define "content"}}
+<div class="page-head"><div><h1>History</h1><p>Every DNS query recorded by the dashboard, CLI and monitoring, plus the change timeline for a domain.</p></div></div>
+<section class="card">
+  <div class="tabs" role="tablist" aria-label="History views">
+    <button class="tab" role="tab" id="tab-q" aria-selected="true" aria-controls="panel-q" type="button">Query history</button>
+    <button class="tab" role="tab" id="tab-t" aria-selected="false" aria-controls="panel-t" type="button" tabindex="-1">Change timeline</button>
+  </div>
+  <div id="panel-q" role="tabpanel" aria-labelledby="tab-q">
+    <form class="filters" id="hf" role="search">
+      <label class="field"><span>Search</span><input type="search" id="h-q" placeholder="domain or record text"></label>
+      <label class="field"><span>Record type</span><select id="h-type"><option value="">Any</option></select></label>
+      <label class="field"><span>Response</span><select id="h-rcode"><option value="">Any</option><option>NOERROR</option><option>NXDOMAIN</option><option>SERVFAIL</option><option>REFUSED</option></select></label>
+      <label class="field"><span>Source</span><select id="h-source"><option value="">Any</option><option value="api">Dashboard</option><option value="cli">CLI</option><option value="monitor">Monitoring</option><option value="legacy">Legacy</option></select></label>
+      <label class="field"><span>Resolver</span><input type="text" id="h-server" placeholder="1.1.1.1:53"></label>
+      <label class="field"><span>From</span><input type="date" id="h-from"></label>
+      <label class="field"><span>To</span><input type="date" id="h-to"></label>
+      <button class="btn" type="button" id="h-reset">Reset</button>
+    </form>
+    <div class="row" id="h-actions"><span class="muted small" id="h-count"></span><span class="spacer"></span><a class="btn sm" id="h-csv" href="#"><svg class="icon sm" aria-hidden="true"><use href="#i-download"/></svg>CSV</a><a class="btn sm" id="h-json" href="#"><svg class="icon sm" aria-hidden="true"><use href="#i-download"/></svg>JSON</a></div>
+    <div id="h-table" aria-live="polite"></div><div class="pager" id="h-pager" hidden></div>
+  </div>
+  <div id="panel-t" role="tabpanel" aria-labelledby="tab-t" hidden>
+    <form class="filters" id="tf"><label class="field"><span>Domain</span><input type="text" id="t-domain" placeholder="example.com" required></label><button class="btn primary" type="submit">Show timeline</button></form>
+    <div id="t-result" aria-live="polite"><div class="empty"><strong>Enter a domain</strong>The timeline merges detected DNS changes and stored investigations.</div></div>
+  </div>
+</section>
+{{end}}

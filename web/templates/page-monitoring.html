@@ -1,0 +1,26 @@
+{{define "content"}}
+<div class="page-head"><div><h1>DNS Monitoring</h1><p>Profiles are re-checked in the background by a bounded worker pool; changes create alerts.</p></div>
+  <div class="row"><span class="badge unk" id="engine-badge">Scheduler: …</span></div></div>
+<section class="card" aria-labelledby="add-h">
+  <div class="card-head"><div><h2 id="add-h">Add a monitoring profile</h2><p>Duplicate profiles (same domain, record type and resolver) are rejected.</p></div></div>
+  <form class="card-body" id="add-form" novalidate>
+    <div class="form-grid">
+      <label class="field"><span>Domain</span><input type="text" id="m-domain" placeholder="example.com" autocomplete="off" spellcheck="false" required></label>
+      <label class="field"><span>Record type</span><select id="m-type"></select></label>
+      <label class="field"><span>Check every</span><select id="m-interval"></select></label>
+      <div id="m-resolver-slot"></div>
+      <button class="btn primary" type="submit" id="m-add"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Add profile</button>
+    </div>
+  </form>
+</section>
+<section class="card mt"><div class="card-head"><div><h2>Profiles</h2></div><button class="btn sm" id="p-refresh" type="button"><svg class="icon sm" aria-hidden="true"><use href="#i-refresh"/></svg>Refresh</button></div>
+  <div class="card-body flush" id="profiles" aria-live="polite"></div></section>
+<section class="grid cols-2 mt">
+  <div class="card"><div class="card-head"><div><h2>DNS changes</h2><p>Differences between consecutive checks (TTL ignored).</p></div>
+      <div class="controls"><label class="sr-only" for="c-domain">Filter by domain</label><input type="search" id="c-domain" placeholder="Filter by domain" aria-label="Filter changes by domain"></div></div>
+    <div class="card-body flush" id="changes"></div><div class="pager" id="changes-pager" hidden></div></div>
+  <div class="card"><div class="card-head"><div><h2>Alerts</h2></div>
+      <div class="controls"><label class="check"><input type="checkbox" id="a-open" checked><span>Open only</span></label><button class="btn sm" id="a-ack" type="button">Acknowledge all</button></div></div>
+    <div class="card-body flush" id="alerts"></div><div class="pager" id="alerts-pager" hidden></div></div>
+</section>
+{{end}}

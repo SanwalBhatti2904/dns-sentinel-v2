@@ -1,0 +1,18 @@
+{{define "content"}}
+<div class="page-head"><div><h1>Investigations</h1><p>Every stored investigation with its records, findings and tags. Select two to compare them.</p></div>
+  <div class="row"><button class="btn" id="compare-btn" type="button" disabled>Compare selected (0/2)</button></div></div>
+<section class="card">
+  <form class="filters" id="filters" role="search" aria-label="Filter investigations">
+    <label class="field"><span>Search domain</span><input type="search" id="f-q" placeholder="example.com"></label>
+    <label class="field"><span>Severity</span><select id="f-sev"><option value="">Any</option><option>CRITICAL</option><option>WARNING</option><option>INFO</option><option>UNKNOWN</option></select></label>
+    <label class="field"><span>Kind</span><select id="f-kind"><option value="">Any</option><option value="full">Full</option><option value="security">Security</option><option value="lookup">Lookup</option></select></label>
+    <label class="field"><span>Tag</span><input type="text" id="f-tag" placeholder="tag"></label>
+    <label class="field"><span>From</span><input type="date" id="f-from"></label>
+    <label class="field"><span>To</span><input type="date" id="f-to"></label>
+    <button class="btn" type="button" id="f-reset">Reset</button>
+  </form>
+  <div id="table" aria-live="polite"></div><div class="pager" id="pager" hidden></div>
+</section>
+<dialog id="detail" class="dialog wide" aria-labelledby="detail-title"><div class="dialog-body" id="detail-body"></div></dialog>
+<dialog id="compare" class="dialog wide" aria-labelledby="cmp-title"><div class="dialog-body" id="compare-body"></div></dialog>
+{{end}}

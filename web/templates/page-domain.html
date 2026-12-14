@@ -1,0 +1,30 @@
+{{define "content"}}
+<div class="page-head"><div><h1>Domain Intelligence</h1><p>Query DNS records from any resolver, compare resolvers, or run a full investigation without the terminal.</p></div></div>
+<div class="grid cols-3">
+  <section class="card span-2" aria-labelledby="lookup-h">
+    <div class="card-head"><div><h2 id="lookup-h">Lookup</h2><p>Select the record types to query. Only types you choose are requested.</p></div></div>
+    <form class="card-body stack" id="lookup-form" novalidate>
+      <div class="form-grid">
+        <label class="field"><span>Domain</span><input type="text" id="domain" name="domain" placeholder="example.com" autocomplete="off" spellcheck="false" required><small class="hint">For PTR lookups you can enter an IP address.</small></label>
+        <div id="resolver-slot"></div>
+      </div>
+      <div class="field"><span>Record types</span><div id="types-slot"></div></div>
+      <label class="check"><input type="checkbox" id="save" checked><span>Save this lookup as an investigation (enables reports and comparison)</span></label>
+      <div class="row">
+        <button class="btn primary" type="submit" id="go"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>Run lookup</button>
+        <button class="btn" type="button" id="full"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>Full investigation (records + security)</button>
+      </div>
+    </form>
+  </section>
+  <section class="card" aria-labelledby="prop-h">
+    <div class="card-head"><div><h2 id="prop-h">Propagation check</h2><p>Queries every resolver at the same time and groups identical answers.</p></div></div>
+    <form class="card-body stack" id="prop-form" novalidate>
+      <label class="field"><span>Record type</span><select id="prop-type"></select></label>
+      <label class="field"><span>Resolvers</span><textarea id="prop-resolvers" rows="5" spellcheck="false" aria-describedby="prop-hint"></textarea><small class="hint" id="prop-hint">One per line, 2–8 resolvers. Defaults come from Settings.</small></label>
+      <button class="btn" type="submit" id="prop-go"><svg class="icon" aria-hidden="true"><use href="#i-globe"/></svg>Compare resolvers</button>
+    </form>
+  </section>
+</div>
+<section class="mt" id="results" aria-live="polite"></section>
+<section class="mt" id="prop-results" aria-live="polite"></section>
+{{end}}

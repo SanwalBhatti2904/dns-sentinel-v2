@@ -1,0 +1,36 @@
+{{define "content"}}
+<div class="page-head"><div><h1>PCAP Analyzer</h1><p>Upload a classic <code>.pcap</code> (max 50 MB). The Rust worker extracts DNS queries and responses offline; nothing is sent over the network.</p></div></div>
+<section class="card" aria-labelledby="up-h">
+  <div class="card-body stack">
+    <div class="dropzone" id="drop">
+      <svg class="icon lg" aria-hidden="true"><use href="#i-upload"/></svg>
+      <h2 id="up-h">Drop a capture file here</h2>
+      <p class="muted">or choose a file. pcapng is not supported (convert with <code>editcap -F pcap</code>).</p>
+      <input type="file" id="file" class="hidden-input" accept=".pcap,.cap,application/vnd.tcpdump.pcap,application/octet-stream">
+      <button class="btn primary" type="button" id="choose">Choose file…</button>
+    </div>
+    <div id="upload-state" hidden aria-live="polite">
+      <div class="row"><strong id="up-name"></strong><span class="muted" id="up-pct"></span><span class="spacer"></span><button class="btn sm" type="button" id="up-cancel">Cancel</button></div>
+      <div class="progress mt" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="up-bar"><i id="up-fill"></i></div>
+    </div>
+    <div class="notice error" id="up-error" role="alert" hidden></div>
+  </div>
+</section>
+<section id="analysis" hidden>
+  <div class="grid cols-6 mt" id="a-stats"></div>
+  <div class="grid cols-3 mt" id="a-breakdowns"></div>
+  <section class="card mt">
+    <div class="card-head"><div><h2>DNS events</h2><p id="a-file"></p></div>
+      <div class="controls"><a class="btn sm" id="exp-csv" href="#"><svg class="icon sm" aria-hidden="true"><use href="#i-download"/></svg>CSV</a><a class="btn sm" id="exp-json" href="#"><svg class="icon sm" aria-hidden="true"><use href="#i-download"/></svg>JSON</a></div></div>
+    <form class="filters" id="ev-filters" role="search">
+      <label class="field"><span>Search</span><input type="search" id="e-q" placeholder="name, IP or error"></label>
+      <label class="field"><span>Event</span><select id="e-event"><option value="">All</option><option value="dns_query">Queries</option><option value="dns_response">Responses</option><option value="parse_error">Parse errors</option></select></label>
+      <label class="field"><span>Query type</span><input type="text" id="e-qtype" placeholder="A, TXT…"></label>
+      <label class="field"><span>Response code</span><input type="text" id="e-rcode" placeholder="NXDOMAIN"></label>
+      <label class="field"><span>Transport</span><select id="e-transport"><option value="">All</option><option value="udp">UDP</option><option value="tcp">TCP</option></select></label>
+    </form>
+    <div id="events" aria-live="polite"></div><div class="pager" id="ev-pager" hidden></div>
+  </section>
+</section>
+<section class="card mt"><div class="card-head"><div><h2>Recent analyses</h2><p>Kept for 24 hours (last 10).</p></div></div><div class="card-body flush" id="history"></div></section>
+{{end}}

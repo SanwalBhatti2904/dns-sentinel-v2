@@ -1,0 +1,21 @@
+{{define "content"}}
+<div class="page-head"><div><h1>Reports</h1><p>Professional reports generated from stored investigations. Download as HTML, JSON or CSV.</p></div></div>
+<div class="grid cols-3">
+  <section class="card">
+    <div class="card-head"><div><h2>Create a report</h2><p>Runs a fresh investigation, then shows its report.</p></div></div>
+    <form class="card-body stack" id="gen" novalidate>
+      <label class="field"><span>Domain</span><input type="text" id="g-domain" placeholder="example.com" autocomplete="off" spellcheck="false"></label>
+      <label class="field"><span>DKIM selector (optional)</span><input type="text" id="g-selector" autocomplete="off" spellcheck="false"></label>
+      <button class="btn primary" type="submit" id="g-go"><svg class="icon" aria-hidden="true"><use href="#i-report"/></svg>Investigate &amp; report</button>
+    </form>
+    <div class="card-head"><div><h2>Stored investigations</h2></div></div>
+    <div class="filters"><label class="field"><span>Search</span><input type="search" id="r-q" placeholder="domain"></label></div>
+    <div id="r-list" aria-live="polite"></div><div class="pager" id="r-pager" hidden></div>
+  </section>
+  <section class="card span-2">
+    <div class="card-head"><div><h2 id="rp-title">Report preview</h2><p id="rp-sub">Select an investigation to preview its report.</p></div>
+      <div class="controls" id="rp-actions"></div></div>
+    <div class="card-body" id="rp-body"><div class="empty"><strong>No report selected</strong>Choose an investigation on the left.</div></div>
+  </section>
+</div>
+{{end}}

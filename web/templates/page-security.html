@@ -1,0 +1,28 @@
+{{define "content"}}
+<div class="page-head"><div><h1>Security Findings</h1><p>Evidence-based checks for SPF, DMARC, DKIM, CAA and DNSSEC. A record being present never counts as proof that a domain is secure.</p></div></div>
+<section class="card" aria-labelledby="an-h">
+  <div class="card-head"><div><h2 id="an-h">Analyze a domain</h2><p>Results are stored so scores and findings appear on the Overview and in reports.</p></div></div>
+  <form class="card-body" id="an-form" novalidate>
+    <div class="form-grid">
+      <label class="field"><span>Domain</span><input type="text" id="s-domain" placeholder="example.com" autocomplete="off" spellcheck="false" required></label>
+      <label class="field"><span>DKIM selector (optional)</span><input type="text" id="s-selector" placeholder="e.g. google, selector1" autocomplete="off" spellcheck="false"><small class="hint">Without a selector the DKIM check is reported as UNKNOWN.</small></label>
+      <div id="s-resolver-slot"></div>
+      <button class="btn primary" type="submit" id="s-go"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>Run analysis</button>
+    </div>
+  </form>
+</section>
+<section class="mt stack" id="s-result" aria-live="polite"></section>
+<section class="card mt">
+  <div class="card-head"><div><h2>Stored findings</h2><p>All findings from every stored analysis.</p></div>
+    <div class="controls"><a class="btn sm" id="x-csv" href="#">CSV</a><a class="btn sm" id="x-json" href="#">JSON</a></div></div>
+  <form class="filters" id="ff" role="search">
+    <label class="field"><span>Domain</span><input type="search" id="ff-q" placeholder="search"></label>
+    <label class="field"><span>Severity</span><select id="ff-sev"><option value="">Any</option><option>CRITICAL</option><option>WARNING</option><option>INFO</option><option>UNKNOWN</option></select></label>
+    <label class="field"><span>Check</span><select id="ff-cat"><option value="">Any</option><option>SPF</option><option>DMARC</option><option>DKIM</option><option>CAA</option><option>DNSSEC</option><option>DOMAIN</option></select></label>
+    <label class="field"><span>From</span><input type="date" id="ff-from"></label>
+    <label class="field"><span>To</span><input type="date" id="ff-to"></label>
+    <button class="btn" type="button" id="ff-reset">Reset</button>
+  </form>
+  <div id="f-table" aria-live="polite"></div><div class="pager" id="f-pager" hidden></div>
+</section>
+{{end}}

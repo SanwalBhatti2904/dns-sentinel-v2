@@ -1,0 +1,38 @@
+# Binaries
+bin/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Test binary
+*.test
+
+# Output of the go coverage tool
+*.out
+
+# Dependency directories
+vendor/
+
+# Rust build output
+rust/**/target/
+
+# IDE
+.vscode/
+.idea/
+
+# Database and local data
+data/*.db
+data/*.db-journal
+data/*.db-wal
+data/*.db-shm
+data/test_monitor.db
+reports/
+
+# OS
+.DS_Store
+Thumbs.dbdata/*.bak
+data/pcap_results/
+release/
+node_modules/
