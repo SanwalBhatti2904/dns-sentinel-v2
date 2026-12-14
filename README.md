@@ -1,7 +1,5 @@
 # DNS Sentinel v2
 
-[![CI](https://github.com/SanwalBhatti2904/dns-sentinel-v2/actions/workflows/ci.yml/badge.svg)](https://github.com/SanwalBhatti2904/dns-sentinel-v2/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/SanwalBhatti2904/dns-sentinel-v2)](https://github.com/SanwalBhatti2904/dns-sentinel-v2/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 **A lightweight DNS intelligence and defensive-security platform with a full web dashboard.**
