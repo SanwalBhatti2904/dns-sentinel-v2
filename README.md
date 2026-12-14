@@ -56,9 +56,6 @@ Go dependencies (unchanged from 0.5): `github.com/mattn/go-sqlite3`, `github.com
 
 ## Quick start
 
-> **No build?** Grab the ready-made archive from the
-[latest release](https://github.com/SanwalBhatti2904/dns-sentinel-v2/releases/latest) and run `./scripts/install-kali.sh`.
-
 **New to the dashboard?** Follow the walkthrough in [usage.md](usage.md) — every page, the CLI and the API with concrete examples.
 
 ### From source (Kali Linux)
