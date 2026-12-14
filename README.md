@@ -1,5 +1,9 @@
 # DNS Sentinel v2
 
+[![CI](https://github.com/SanwalBhatti2904/dns-sentinel-v2/actions/workflows/ci.yml/badge.svg)](https://github.com/SanwalBhatti2904/dns-sentinel-v2/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/SanwalBhatti2904/dns-sentinel-v2)](https://github.com/SanwalBhatti2904/dns-sentinel-v2/releases/latest)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 **A lightweight DNS intelligence and defensive-security platform with a full web dashboard.**
 
 DNS Sentinel resolves and inspects DNS records, checks a domain's email and DNS security configuration, monitors domains for changes, analyzes offline packet captures, and presents all of it in a dashboard — no terminal required. The original command-line interface is unchanged and still available.
@@ -52,21 +56,32 @@ The dashboard has two hand-tuned themes (light and dark) built on CSS design tok
 
 Go dependencies (unchanged from 0.5): `github.com/mattn/go-sqlite3`, `github.com/miekg/dns`. Rust: `serde`, `serde_json`. No new dependencies were added in v2.
 
-## Quick start (Kali Linux)
+## Quick start
+
+> **No build?** Grab the ready-made archive from the
+[latest release](https://github.com/SanwalBhatti2904/dns-sentinel-v2/releases/latest) and run `./scripts/install-kali.sh`.
+
+**New to the dashboard?** Follow the walkthrough in [usage.md](usage.md) — every page, the CLI and the API with concrete examples.
+
+### From source (Kali Linux)
 
 ```bash
-unzip dns-sentinel-v2-shareable.zip && cd dns-sentinel-v2
+git clone https://github.com/SanwalBhatti2904/dns-sentinel-v2
+cd dns-sentinel-v2
 ./scripts/install-kali.sh        # installs golang, gcc, cargo, sqlite3 via apt, then builds
 ./scripts/run.sh                 # starts the dashboard
 # open http://127.0.0.1:8080
 ```
 
-Manual build:
+### Manual build (any Linux distribution)
 
 ```bash
-sudo apt-get install -y golang-go gcc cargo sqlite3
-make build          # go mod tidy + fmt + Rust worker + Go binary  -> bin/
+git clone https://github.com/SanwalBhatti2904/dns-sentinel-v2
+cd dns-sentinel-v2
+sudo apt-get install -y golang-go gcc cargo sqlite3   # or your distro's equivalents
+make build          # builds the Rust worker and the Go binary into bin/
 ./bin/dns-sentinel serve --port 8080
+# open http://127.0.0.1:8080
 ```
 
 Optional system-wide install: `sudo ./scripts/install.sh` (copies to `/opt/dns-sentinel`, adds a launcher). Release archive: `./build-release.sh`.
@@ -195,10 +210,12 @@ SQLite in WAL mode. Schema changes are **versioned migrations** (`internal/datab
 ## Testing
 
 ```bash
-make test-all        # Go tests (+race: go test -race ./...), Rust tests
+make test            # builds the Rust worker first, then runs the full Go suite
+make test-all        # the above plus the Rust worker's own tests
+go test -race ./...  # race detector (worker binary must exist)
 ```
 
-Go tests use a local authoritative DNS server (`internal/testutil`) speaking the real DNS protocol, so they run offline. The PCAP integration tests need `bin/dns-pcap-worker` and skip without it.
+Go tests use a local authoritative DNS server (`internal/testutil`) speaking the real DNS protocol, so they run offline. `make test` builds `bin/dns-pcap-worker` first because the PCAP integration tests and the health-endpoint test need it. The same suite runs in CI on every push (see the badge at the top). All tests pass as of v2.0.1.
 
 ## Limitations
 
@@ -207,3 +224,23 @@ Go tests use a local authoritative DNS server (`internal/testutil`) speaking the
 * Monitoring intervals are ≥ 30 s; the scheduler ticks every 10 s.
 * PCAP results are kept for 24 h (last 10 analyses).
 * No authentication or multi-user support (by design: local tool).
+
+## Documentation
+
+- [usage.md](usage.md) — how to use DNS Sentinel: every dashboard page, monitoring and webhooks, PCAP analysis, CLI commands, API examples, tips and troubleshooting
+- [docs/CHANGES-v2.md](docs/CHANGES-v2.md) — everything that changed since version 0.5, bug by bug
+
+## Changelog
+
+- **v2.0.1** — fixed the stale `TestAnalyzeSecurityMissingRecords` (it now matches the documented v2 NXDOMAIN policy), committed the previously missing vendored Chart.js, repaired `.gitignore`, made `make test` build the PCAP worker first, removed a Rust dead-code warning. See [docs/CHANGES-v2.md](docs/CHANGES-v2.md) for the full list, including every bug fixed since 0.5.
+- **v2.0.0** — the dashboard, investigations, monitoring, PCAP analyzer and scoring rewrite described in [docs/CHANGES-v2.md](docs/CHANGES-v2.md).
+
+## License
+
+DNS Sentinel is released under the [MIT License](LICENSE).
+
+You are free to use, modify, distribute, and build upon this software, subject to the terms of the license.
+
+See the [LICENSE](LICENSE) file for the complete license text.
+
+**Copyright © 2026 Sanwal Bhatti.**
