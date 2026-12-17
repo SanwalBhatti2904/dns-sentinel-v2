@@ -17,9 +17,12 @@ import (
 	"dns-sentinel/internal/config"
 	"dns-sentinel/internal/database"
 	"dns-sentinel/internal/logger"
+	"dns-sentinel/internal/pcap"
 	"dns-sentinel/internal/testutil"
 	"github.com/miekg/dns"
 )
+
+func workerBin() string { return filepath.Join("..", "..", pcap.DefaultWorkerPath()) }
 
 type env struct {
 	t    *testing.T
@@ -40,7 +43,7 @@ func newEnv(t *testing.T, zone ...string) *env {
 	}
 	t.Cleanup(func() { db.CloseDB() })
 	t.Setenv("DNS_SENTINEL_WEB_DIR", "../../web")
-	t.Setenv("DNS_SENTINEL_PCAP_WORKER", "../../bin/dns-pcap-worker")
+	t.Setenv("DNS_SENTINEL_PCAP_WORKER", workerBin())
 	srv := NewServer(db, "0")
 	srv.SetVersion("test")
 	ts := httptest.NewServer(srv.Handler())
@@ -539,7 +542,7 @@ func upload(e *env, filename string, content []byte) (*http.Response, []byte) {
 }
 
 func TestPcapUploadAnalysisAndExport(t *testing.T) {
-	if _, err := os.Stat("../../bin/dns-pcap-worker"); err != nil {
+	if _, err := os.Stat(workerBin()); err != nil {
 		t.Skip("Rust worker not built")
 	}
 	e := newEnv(t)
@@ -608,7 +611,7 @@ func TestPcapUploadAnalysisAndExport(t *testing.T) {
 }
 
 func TestPcapUploadRejections(t *testing.T) {
-	if _, err := os.Stat("../../bin/dns-pcap-worker"); err != nil {
+	if _, err := os.Stat(workerBin()); err != nil {
 		t.Skip("Rust worker not built")
 	}
 	e := newEnv(t)

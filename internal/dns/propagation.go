@@ -68,6 +68,9 @@ func Compare(domain, qtype string, resolvers []string, timeout time.Duration, re
 				out.LatencyMs = res.Latency.Milliseconds()
 				out.Answers = res.Answers
 				for _, a := range res.Answers {
+					if IsDNSSECMetadata(a.Type, qtype) {
+						continue // per-query signatures would look like disagreement
+					}
 					out.Values = append(out.Values, a.Name+" "+a.Type+" "+a.Value)
 				}
 				sort.Strings(out.Values)

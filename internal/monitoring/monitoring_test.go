@@ -227,3 +227,35 @@ func TestStopBeforeStartIsSafe(t *testing.T) {
 	m.Stop()
 	m.Stop()
 }
+
+func TestSignatureChangesAreNotZoneChanges(t *testing.T) {
+	db, _ := testDB(t)
+	do := func(qtype string, recs ...string) {
+		r := res("NOERROR", recs...)
+		r.QueryType = qtype
+		if err := DetectAndRecordChangesFor(db.DB, r, "monitor", nil); err != nil {
+			t.Fatal(err)
+		}
+	}
+	a := "t.test.\t300\tIN\tA\t192.0.2.1"
+	do("A", a, "t.test.\t300\tIN\tRRSIG\tA 13 2 300 20261214000000 20261201000000 1 t.test. AAAA")
+	// Same data, new signature and expiry (Cloudflare-style on-the-fly signing): no change.
+	do("A", a, "t.test.\t299\tIN\tRRSIG\tA 13 2 300 20261216000000 20261203000000 1 t.test. BBBB")
+	do("A", "t.test.\t300\tIN\tRRSIG\tA 13 2 300 20261218000000 20261205000000 1 t.test. CCCC", a)
+	if n, _ := changes(t, db); n != 0 {
+		t.Fatalf("RRSIG churn produced %d change(s)", n)
+	}
+	// A real data change still alerts.
+	do("A", "t.test.\t300\tIN\tA\t192.0.2.9", "t.test.\t300\tIN\tRRSIG\tA 13 2 300 20261220000000 20261207000000 1 t.test. DDDD")
+	if _, last := changes(t, db); last != "MODIFIED" {
+		t.Fatalf("data change not detected: %q", last)
+	}
+	// Querying RRSIG itself treats signatures as data.
+	do("RRSIG", "t.test.\t300\tIN\tRRSIG\tA 13 2 300 20261214000000 20261201000000 1 t.test. AAAA")
+	do("RRSIG", "t.test.\t300\tIN\tRRSIG\tA 13 2 300 20261216000000 20261203000000 1 t.test. BBBB")
+	var n int
+	db.QueryRow(`SELECT COUNT(*) FROM change_history WHERE query_type = 'RRSIG'`).Scan(&n)
+	if n != 1 {
+		t.Fatalf("explicit RRSIG queries must still detect changes, got %d", n)
+	}
+}

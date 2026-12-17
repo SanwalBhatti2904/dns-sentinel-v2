@@ -51,13 +51,13 @@ type Server struct {
 }
 
 // NewServer keeps the 0.5.x signature. Defaults: loopback bind, ./web assets,
-// ./bin/dns-pcap-worker.
+// bin/dns-pcap-worker (.exe on Windows).
 func NewServer(db *database.DB, port string) *Server {
 	webDir := "web"
 	if v := os.Getenv("DNS_SENTINEL_WEB_DIR"); v != "" {
 		webDir = v
 	}
-	worker := "bin/dns-pcap-worker"
+	worker := pcap.DefaultWorkerPath()
 	if v := os.Getenv("DNS_SENTINEL_PCAP_WORKER"); v != "" {
 		worker = v
 	}

@@ -223,3 +223,17 @@ func ValidateResolver(input string) (string, error) {
 	}
 	return net.JoinHostPort(host, port), nil
 }
+
+// IsDNSSECMetadata reports whether a record of type rrType is DNSSEC
+// bookkeeping (RRSIG, NSEC, NSEC3) that merely accompanies the answer to a
+// query for qtype. Signatures and expiry times change on every query (some
+// providers sign on the fly), so they must not count as changes of the data
+// itself. When the user queries one of those types explicitly it is data.
+func IsDNSSECMetadata(rrType, qtype string) bool {
+	rrType = strings.ToUpper(rrType)
+	switch rrType {
+	case "RRSIG", "NSEC", "NSEC3":
+		return !strings.EqualFold(rrType, qtype)
+	}
+	return false
+}

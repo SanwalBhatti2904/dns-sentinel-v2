@@ -1,0 +1,63 @@
+name: Release
+
+# Push a tag such as v2.0.0 to build ready-to-run archives for Linux, Windows and macOS.
+on:
+  push:
+    tags: ['v*']
+
+jobs:
+  build:
+    name: Build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    env:
+      CGO_ENABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: stable, cache-dependency-path: go.sum }
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Build
+        shell: bash
+        run: |
+          ext=""; [ "$RUNNER_OS" = "Windows" ] && ext=".exe"
+          cargo build --release --locked --manifest-path rust/dns-pcap-worker/Cargo.toml
+          mkdir -p bin data
+          cp "rust/dns-pcap-worker/target/release/dns-pcap-worker$ext" "bin/dns-pcap-worker$ext"
+          go build -trimpath -ldflags="-s -w" -o "bin/dns-sentinel$ext" ./cmd/dns-sentinel
+
+      - name: Package
+        shell: bash
+        run: |
+          name="dns-sentinel-${GITHUB_REF_NAME}-$(echo "$RUNNER_OS" | tr 'A-Z' 'a-z')"
+          mkdir -p "dist/$name/data"
+          cp -r bin web scripts docs README.md "dist/$name/"
+          [ "$RUNNER_OS" = "Windows" ] && cp install-windows.bat run-windows.bat "dist/$name/"
+          cd dist
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            powershell -NoProfile -Command "Compress-Archive -Path '$name' -DestinationPath '$name.zip'"
+          else
+            tar -czf "$name.tar.gz" "$name"
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ runner.os }}
+          path: |
+            dist/*.zip
+            dist/*.tar.gz
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: artifacts, merge-multiple: true }
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/*

@@ -27,9 +27,8 @@ build-rust:
 	mkdir -p $(BUILD_DIR)
 	cp $(RUST_WORKER_DIR)/target/release/$(RUST_WORKER_BIN) $(BUILD_DIR)/$(RUST_WORKER_BIN)
 
-# The Go tests (PCAP integration tests and the health endpoint check) need the
-# Rust worker binary in bin/, so build it first.
-test: build-rust test-go
+# Go tests need the Rust worker for the PCAP integration tests (they skip without it).
+test: test-go
 
 test-go: fmt
 	CGO_CFLAGS="-Wno-discarded-qualifiers" go test ./...

@@ -10,8 +10,19 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
+	"strings"
 	"time"
 )
+
+// DefaultWorkerPath is where the Rust worker is expected relative to the
+// project root: bin/dns-pcap-worker, or bin/dns-pcap-worker.exe on Windows.
+func DefaultWorkerPath() string {
+	if runtime.GOOS == "windows" {
+		return filepath.Join("bin", "dns-pcap-worker.exe")
+	}
+	return filepath.Join("bin", "dns-pcap-worker")
+}
 
 // PcapEvent mirrors one JSON line emitted by the Rust dns-pcap-worker.
 type PcapEvent struct {
@@ -63,8 +74,14 @@ func resolveWorker(workerPath string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("failed to resolve worker path: %w", err)
 	}
+	// On Windows the file carries an .exe suffix even when the path was given without it.
+	if runtime.GOOS == "windows" && !strings.EqualFold(filepath.Ext(absWorker), ".exe") {
+		if _, err := os.Stat(absWorker); err != nil {
+			absWorker += ".exe"
+		}
+	}
 	if st, err := os.Stat(absWorker); err != nil || st.IsDir() {
-		return "", fmt.Errorf("Rust worker not found at %s. Run 'make build-rust' first", absWorker)
+		return "", fmt.Errorf("Rust worker not found at %s. Build it first (make build-rust, or scripts/windows/install.bat on Windows)", absWorker)
 	}
 	return absWorker, nil
 }

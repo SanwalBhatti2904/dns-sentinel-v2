@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"syscall"
@@ -23,7 +24,7 @@ import (
 	"dns-sentinel/internal/security"
 )
 
-const version = "2.0.1"
+const version = "2.0.0"
 
 func printHelp() {
 	helpText := `DNS Sentinel - Advanced DNS Intelligence & Monitoring Engine
@@ -64,7 +65,38 @@ Examples:
 	fmt.Println(helpText)
 }
 
+// enterProjectRoot makes the program work when started from another directory
+// (a desktop shortcut, a Windows double-click, a service): if ./web is not in
+// the current directory but sits next to the executable, switch to that
+// directory so web assets, ./data and ./bin resolve as documented.
+// A relative capture path given to "pcap analyze" is made absolute first.
+func enterProjectRoot(args []string) []string {
+	if st, err := os.Stat(filepath.Join("web", "templates")); err == nil && st.IsDir() {
+		return args
+	}
+	exe, err := os.Executable()
+	if err != nil {
+		return args
+	}
+	dir := filepath.Dir(exe)
+	for _, root := range []string{dir, filepath.Dir(dir)} {
+		if st, err := os.Stat(filepath.Join(root, "web", "templates")); err == nil && st.IsDir() {
+			for i := 0; i+2 < len(args); i++ {
+				if args[i] == "pcap" && args[i+1] == "analyze" && !filepath.IsAbs(args[i+2]) {
+					if abs, err := filepath.Abs(args[i+2]); err == nil {
+						args[i+2] = abs
+					}
+				}
+			}
+			os.Chdir(root)
+			return args
+		}
+	}
+	return args
+}
+
 func main() {
+	os.Args = enterProjectRoot(os.Args)
 	// Check for global flags before command
 	logLevel := "info"
 	for i, arg := range os.Args {
@@ -404,7 +436,7 @@ func handlePcap(args []string) {
 		}
 	}
 
-	workerPath := "bin/dns-pcap-worker"
+	workerPath := pcap.DefaultWorkerPath()
 	if wp := os.Getenv("DNS_SENTINEL_PCAP_WORKER"); wp != "" {
 		workerPath = wp
 	}

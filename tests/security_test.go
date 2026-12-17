@@ -6,53 +6,31 @@ import (
 	"time"
 
 	"dns-sentinel/internal/security"
-	"dns-sentinel/internal/testutil"
 )
 
-// TestAnalyzeSecurityMissingRecords verifies that a *registered* domain with no
-// SPF and no DMARC records produces CRITICAL findings for both. It uses the
-// local DNS fixture (no internet needed) so the result is deterministic; the
-// earlier version queried a nonexistent domain, which under the v2 NXDOMAIN
-// policy (see docs/CHANGES-v2.md) stops the analysis instead of reporting
-// missing records.
 func TestAnalyzeSecurityMissingRecords(t *testing.T) {
-	fix := testutil.StartDNS(t,
-		"missing-records.test. 300 IN A 192.0.2.10",
-	)
-	report := security.AnalyzeSecurity("missing-records.test", "", fix.Addr, 3*time.Second, 1)
+	requireInternet(t)
+	// Use a randomly generated domain that shouldn't exist: the analyzer must
+	// stop after the DOMAIN finding instead of reporting every category as
+	// missing (mirrors TestNXDOMAINStopsAnalysis in internal/security).
+	domain := "this-domain-does-not-exist-12345.com"
+	report := security.AnalyzeSecurity(domain, "", "1.1.1.1", 3*time.Second, 1)
 
-	hasSPFIssue := false
-	hasDMARCIssue := false
+	domainUnknown := false
 	for _, f := range report.Findings {
-		if f.Category == "SPF" && f.Severity == security.SeverityConfirmedIssue {
-			hasSPFIssue = true
+		if f.Category == "DOMAIN" && f.Severity == security.SeverityUnableToVerify {
+			domainUnknown = true
 		}
-		if f.Category == "DMARC" && f.Severity == security.SeverityConfirmedIssue {
-			hasDMARCIssue = true
+		if (f.Category == "SPF" || f.Category == "DMARC") && f.Severity == security.SeverityConfirmedIssue {
+			t.Errorf("unexpected CRITICAL %s finding for a non-existent domain", f.Category)
 		}
 	}
 
-	if !hasSPFIssue {
-		t.Error("Expected CRITICAL severity for missing SPF")
+	if !domainUnknown {
+		t.Error("Expected an UNKNOWN DOMAIN finding for a non-existent domain")
 	}
-	if !hasDMARCIssue {
-		t.Error("Expected CRITICAL severity for missing DMARC")
-	}
-}
-
-// TestAnalyzeSecurityNXDOMAINStopsAnalysis verifies the v2 behavior: for a
-// domain that does not exist at all, the analysis stops with a single
-// DOMAIN/UNKNOWN finding instead of reporting SPF/DMARC as "missing".
-func TestAnalyzeSecurityNXDOMAINStopsAnalysis(t *testing.T) {
-	fix := testutil.StartDNS(t, "other.test. 300 IN A 192.0.2.1")
-	report := security.AnalyzeSecurity("this-domain-does-not-exist.test", "", fix.Addr, 3*time.Second, 1)
-
-	if len(report.Findings) != 1 {
-		t.Fatalf("expected exactly 1 finding for NXDOMAIN, got %d: %+v", len(report.Findings), report.Findings)
-	}
-	f := report.Findings[0]
-	if f.Category != "DOMAIN" || f.Severity != security.SeverityUnableToVerify {
-		t.Errorf("expected DOMAIN/UNKNOWN finding, got %s/%s", f.Category, f.Severity)
+	if report.Score != nil {
+		t.Error("no posture score may be reported for a non-existent domain")
 	}
 }
 

@@ -57,8 +57,8 @@ func DetectAndRecordChangesFor(db *sql.DB, res *dns.Result, source string, hook 
 		return fmt.Errorf("failed to fetch previous scan: %w", err)
 	}
 
-	oldRecords := splitRecords(oldRecordsStr.String)
-	newRecords := splitRecords(recordsStr)
+	oldRecords := dropDNSSECMetadata(splitRecords(oldRecordsStr.String), res.QueryType)
+	newRecords := dropDNSSECMetadata(splitRecords(recordsStr), res.QueryType)
 
 	added, removed := compareRecords(oldRecords, newRecords)
 
@@ -71,6 +71,34 @@ func DetectAndRecordChangesFor(db *sql.DB, res *dns.Result, source string, hook 
 		return recordChange(db, res.Domain, res.QueryType, ChangeRemoved, oldRecordsStr.String, recordsStr, hook)
 	}
 	return nil
+}
+
+// dropDNSSECMetadata removes RRSIG/NSEC/NSEC3 records that accompany an
+// answer for another type: their signatures change on every query.
+func dropDNSSECMetadata(records []string, qtype string) []string {
+	out := make([]string, 0, len(records))
+	for _, rr := range records {
+		if dns.IsDNSSECMetadata(rrTypeOf(rr), qtype) {
+			continue
+		}
+		out = append(out, rr)
+	}
+	return out
+}
+
+// rrTypeOf extracts the type from a presentation-format record
+// ("name ttl class TYPE rdata" or, without a TTL, "name class TYPE rdata").
+func rrTypeOf(rr string) string {
+	f := strings.Fields(rr)
+	if len(f) >= 4 {
+		if _, err := strconv.ParseUint(f[1], 10, 32); err == nil {
+			return f[3]
+		}
+	}
+	if len(f) >= 3 {
+		return f[2]
+	}
+	return ""
 }
 
 func splitRecords(s string) []string {

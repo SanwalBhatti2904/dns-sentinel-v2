@@ -5,6 +5,7 @@ import (
 	"encoding/csv"
 	"encoding/json"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -13,7 +14,9 @@ import (
 	"github.com/miekg/dns"
 )
 
-const worker = "../../bin/dns-pcap-worker"
+func workerBin() string { return filepath.Join("..", "..", DefaultWorkerPath()) }
+
+var worker = workerBin()
 
 func needWorker(t *testing.T) {
 	t.Helper()
@@ -186,5 +189,35 @@ func TestMagicDetection(t *testing.T) {
 func TestCSVFormulaInjectionNeutralised(t *testing.T) {
 	if csvSafe("=cmd|' /C calc'!A0") != "'=cmd|' /C calc'!A0" || csvSafe("+1") != "'+1" || csvSafe("ok") != "ok" {
 		t.Error("csvSafe")
+	}
+}
+
+// The independent Python generator (scripts/gen_test_pcap.py) builds a capture
+// without using any Go code, so it cross-checks the worker against a second implementation.
+func TestWorkerOnPythonGeneratedCapture(t *testing.T) {
+	needWorker(t)
+	py, err := exec.LookPath("python3")
+	if err != nil {
+		t.Skip("python3 not available")
+	}
+	out := filepath.Join(t.TempDir(), "gen.pcap")
+	if b, err := exec.Command(py, filepath.Join("..", "..", "scripts", "gen_test_pcap.py"), out).CombinedOutput(); err != nil {
+		t.Skipf("generator failed: %v %s", err, b)
+	}
+	sum, err := Analyze(out, worker, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if sum.PacketsSeen != 5 || sum.DnsMessages != 4 || sum.ParseErrors != 0 || len(sum.Events) != 4 {
+		t.Fatalf("summary = %+v events=%d", sum, len(sum.Events))
+	}
+	q := 0
+	for _, e := range sum.Events {
+		if e.Event == "dns_query" {
+			q++
+		}
+	}
+	if q != 2 {
+		t.Errorf("queries = %d, want 2", q)
 	}
 }

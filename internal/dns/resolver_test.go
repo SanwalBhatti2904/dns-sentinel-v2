@@ -143,3 +143,32 @@ func TestCompareConsistentAndFailure(t *testing.T) {
 		t.Fatalf("failure not reflected: %+v", rep)
 	}
 }
+
+func TestIsDNSSECMetadata(t *testing.T) {
+	for _, c := range []struct {
+		rr, q string
+		want  bool
+	}{
+		{"RRSIG", "A", true}, {"rrsig", "A", true}, {"NSEC", "A", true}, {"NSEC3", "TXT", true},
+		{"A", "A", false}, {"CNAME", "A", false}, {"RRSIG", "RRSIG", false}, {"NSEC", "NSEC", false}, {"DNSKEY", "DNSKEY", false},
+	} {
+		if got := IsDNSSECMetadata(c.rr, c.q); got != c.want {
+			t.Errorf("IsDNSSECMetadata(%s,%s) = %v", c.rr, c.q, got)
+		}
+	}
+}
+
+func TestPropagationIgnoresPerQuerySignatures(t *testing.T) {
+	sig := func(b64 string) string {
+		return `s.test. 300 IN RRSIG A 13 2 300 20261214000000 20261201000000 12345 s.test. ` + b64
+	}
+	a := testutil.StartDNS(t, `s.test. 300 IN A 192.0.2.1`, sig("mdsswUyr3DPW132mOi8V9xESWE8jTo0dxCjjnopKl+GqJxpVXckHAeF+KkxLbxILfDLUT0rAK9iUzy1L53eKGQ=="))
+	b := testutil.StartDNS(t, `s.test. 300 IN A 192.0.2.1`, sig("AAsswUyr3DPW132mOi8V9xESWE8jTo0dxCjjnopKl+GqJxpVXckHAeF+KkxLbxILfDLUT0rAK9iUzy1L53eKGQ=="))
+	if r := Resolve("s.test", "A", a.Addr, time.Second, 0); len(r.Answers) != 2 {
+		t.Fatalf("fixture should return the A record and its RRSIG, got %+v", r.Answers)
+	}
+	rep := Compare("s.test", "A", []string{a.Addr, b.Addr}, time.Second, 0, 4)
+	if !rep.Consistent || len(rep.Groups) != 1 {
+		t.Fatalf("different signatures were reported as disagreement: %+v", rep.Groups)
+	}
+}

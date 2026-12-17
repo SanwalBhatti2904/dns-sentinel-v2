@@ -449,6 +449,9 @@ func recordKeys(sets []database.RecordSet) map[string]map[string]bool {
 			m[rs.Type] = map[string]bool{}
 		}
 		for _, a := range rs.Answers {
+			if dns.IsDNSSECMetadata(a.Type, rs.Type) {
+				continue // per-query signatures are not zone changes
+			}
 			// TTL is excluded: it varies with caching and is not a zone change.
 			m[rs.Type][a.Name+" "+a.Value] = true
 		}
@@ -689,12 +692,12 @@ func summarizeChange(oldRec, newRec string) string {
 	}
 	var parts []string
 	for _, x := range n {
-		if k := monitoring.NormalizeRR(x); !om[k] {
+		if k := monitoring.NormalizeRR(x); !om[k] && !isSignature(k) {
 			parts = append(parts, "+ "+k)
 		}
 	}
 	for _, x := range o {
-		if k := monitoring.NormalizeRR(x); !nm[k] {
+		if k := monitoring.NormalizeRR(x); !nm[k] && !isSignature(k) {
 			parts = append(parts, "- "+k)
 		}
 	}
@@ -709,4 +712,11 @@ func splitRR(s string) []string {
 		return nil
 	}
 	return strings.Split(s, " | ")
+}
+
+// isSignature reports DNSSEC signature/denial records in a normalised record
+// ("name IN TYPE rdata") so change summaries show data changes only.
+func isSignature(norm string) bool {
+	f := strings.Fields(norm)
+	return len(f) >= 3 && dns.IsDNSSECMetadata(f[2], "")
 }

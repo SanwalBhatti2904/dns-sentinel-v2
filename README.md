@@ -1,6 +1,8 @@
 # DNS Sentinel v2
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![CI](https://github.com/SanwalBhatti2904/dns-sentinel-v2/actions/workflows/ci.yml/badge.svg)](https://github.com/SanwalBhatti2904/dns-sentinel-v2/actions/workflows/ci.yml)
+
+Repository: <https://github.com/SanwalBhatti2904/dns-sentinel-v2> &nbsp;|&nbsp; Releases: <https://github.com/SanwalBhatti2904/dns-sentinel-v2/releases>
 
 **A lightweight DNS intelligence and defensive-security platform with a full web dashboard.**
 
@@ -49,37 +51,55 @@ The dashboard has two hand-tuned themes (light and dark) built on CSS design tok
 
 ## Requirements
 
-**Build:** Go ≥ 1.21, Rust/Cargo (≥ 1.78 for the committed `Cargo.lock`; older Cargo works if you delete `rust/dns-pcap-worker/Cargo.lock`), GCC (the SQLite driver uses CGO), Make.
-**Run:** Linux. Tested target: Intel Core i3-2100 / 4 GB RAM / Kali Linux. Typical resident memory is a few tens of MB; the PCAP analyzer streams data instead of loading files into memory.
+**Build:** Go ≥ 1.21, Rust/Cargo ≥ 1.71 (the committed `Cargo.lock` is lockfile v3, readable by old Cargo), a C compiler (the SQLite driver uses CGO). Make is optional (the scripts do not need it).
+**Run:** Linux, Windows 10/11 64-bit, macOS (best effort) — see [`docs/PLATFORMS.md`](docs/PLATFORMS.md). Original target: Intel Core i3-2100 / 4 GB RAM / Kali Linux. The PCAP analyzer streams data to disk instead of loading files into memory.
 
 Go dependencies (unchanged from 0.5): `github.com/mattn/go-sqlite3`, `github.com/miekg/dns`. Rust: `serde`, `serde_json`. No new dependencies were added in v2.
 
 ## Quick start
 
-**New to the dashboard?** Follow the walkthrough in [usage.md](usage.md) — every page, the CLI and the API with concrete examples.
+Pick your platform. Linux and Windows use **separate scripts**. Details, supported versions and troubleshooting: [`docs/PLATFORMS.md`](docs/PLATFORMS.md). Cloning the repository creates the folder `dns-sentinel-v2` that all commands below use.
 
-### From source (Kali Linux)
+### Linux (Kali, Ubuntu, Debian, Fedora, Arch, openSUSE, Alpine ...)
 
 ```bash
-git clone https://github.com/SanwalBhatti2904/dns-sentinel-v2
+git clone https://github.com/SanwalBhatti2904/dns-sentinel-v2.git
 cd dns-sentinel-v2
-./scripts/install-kali.sh        # installs golang, gcc, cargo, sqlite3 via apt, then builds
-./scripts/run.sh                 # starts the dashboard
-# open http://127.0.0.1:8080
+./scripts/install-kali.sh      # detects apt/dnf/pacman/zypper/apk, installs missing tools, builds
+./scripts/run.sh               # open http://127.0.0.1:8080
 ```
 
-### Manual build (any Linux distribution)
+No `git`? Download the ZIP from the green **Code** button on GitHub (or `curl -L -o dns-sentinel-v2.zip https://github.com/SanwalBhatti2904/dns-sentinel-v2/archive/refs/heads/main.zip`), then `unzip dns-sentinel-v2.zip` (the folder is named `dns-sentinel-v2-main`; `cd` into it). If the scripts are not executable after unzipping, use `bash scripts/install-linux.sh` and `bash scripts/run.sh`.
+
+(`install-kali.sh` is the same as `install-linux.sh`; it works on every supported distribution. If your distribution's Go is older than 1.21 the installer downloads the official, checksum-verified Go into `./.toolchain` automatically.)
+
+### Windows 10 / 11 (64-bit)
+
+Open PowerShell (install Git first if needed: `winget install Git.Git`). Use a short folder that is **not** synced by OneDrive:
+
+```powershell
+cd C:\
+git clone https://github.com/SanwalBhatti2904/dns-sentinel-v2.git
+cd dns-sentinel-v2
+.\install-windows.bat          # installs Go, MinGW gcc and Rust via winget/rustup (asks first), builds
+.\run-windows.bat              # starts the dashboard and opens it in your browser
+```
+
+If the compiler step fails (antivirus often removes freshly installed compiler files), run the installer from an **Administrator** PowerShell with `.\install-windows.bat -TrustTools`; see [`docs/PLATFORMS.md`](docs/PLATFORMS.md#windows-troubleshooting). Windows 7, 8 and 8.1 are **not supported**: the Go and Rust versions this project needs require Windows 10 or newer.
+
+### macOS (best effort)
+
+`./scripts/install-linux.sh` uses Homebrew (`brew install go rust`) and the Xcode command-line tools.
+
+### Manual build
 
 ```bash
-git clone https://github.com/SanwalBhatti2904/dns-sentinel-v2
-cd dns-sentinel-v2
-sudo apt-get install -y golang-go gcc cargo sqlite3   # or your distro's equivalents
-make build          # builds the Rust worker and the Go binary into bin/
+# needs: Go >= 1.21, Rust/cargo >= 1.71, a C compiler (gcc/clang)
+./scripts/build.sh                      # Windows: .\scripts\windows\build.ps1
 ./bin/dns-sentinel serve --port 8080
-# open http://127.0.0.1:8080
 ```
 
-Optional system-wide install: `sudo ./scripts/install.sh` (copies to `/opt/dns-sentinel`, adds a launcher). Release archive: `./build-release.sh`.
+Optional system-wide Linux install: `sudo ./scripts/install.sh`. Release archive: `./build-release.sh`.
 
 ## Using the dashboard
 
@@ -138,9 +158,9 @@ Global flags: `--log-level debug|info|warn|error`. Run `./bin/dns-sentinel help`
 | Monitoring scheduler | on by default in `serve`; `--no-monitor` disables; `--monitor-workers 1-8` (default 2) |
 | Default resolver, timeout, retries, propagation resolvers, webhook | Settings page (stored in SQLite) |
 | Database location | `./data/dns_sentinel.db` relative to the working directory |
-| Web assets / PCAP worker | `./web` and `./bin/dns-pcap-worker`; override with `DNS_SENTINEL_WEB_DIR`, `DNS_SENTINEL_PCAP_WORKER` |
+| Web assets / PCAP worker | `./web` and `./bin/dns-pcap-worker` (`.exe` on Windows); the program also finds them next to its own `bin` folder. Override with `DNS_SENTINEL_WEB_DIR`, `DNS_SENTINEL_PCAP_WORKER` |
 
-Run the program from the project directory (`./scripts/run.sh` does this for you).
+The scripts start the program from the project directory; it also locates `web/` and `data/` when started from elsewhere.
 
 ## API
 
@@ -199,18 +219,16 @@ SQLite in WAL mode. Schema changes are **versioned migrations** (`internal/datab
 * **Dashboard loads but styles/JS are missing** — start the server from the project directory (or set `DNS_SENTINEL_WEB_DIR`).
 * **`Forbidden host`** — you opened the dashboard through a non-loopback host name; use `http://127.0.0.1:8080` or `http://localhost:8080`.
 * **All security findings are UNKNOWN** — the resolver was unreachable; check connectivity or choose another resolver.
-* **Cargo says "lock file version 4 requires -Znext-lockfile-bump"** — your Cargo is older than 1.78: delete `rust/dns-pcap-worker/Cargo.lock` and rebuild.
+* **Cargo/Go too old** — the Linux installer fetches current toolchains automatically; on Windows run `install-windows.bat`.
 * **`make test` offline** — tests that need public resolvers skip themselves when no outbound DNS is available.
 
 ## Testing
 
 ```bash
-make test            # builds the Rust worker first, then runs the full Go suite
-make test-all        # the above plus the Rust worker's own tests
-go test -race ./...  # race detector (worker binary must exist)
+make test-all        # Linux/macOS: Go tests, Rust tests (Windows: go test ./... and cargo test)
 ```
 
-Go tests use a local authoritative DNS server (`internal/testutil`) speaking the real DNS protocol, so they run offline. `make test` builds `bin/dns-pcap-worker` first because the PCAP integration tests and the health-endpoint test need it. The same suite runs in CI on every push (see the badge at the top). All tests pass as of v2.0.1.
+Go tests use a local authoritative DNS server (`internal/testutil`) speaking the real DNS protocol, so they run offline. The PCAP integration tests need `bin/dns-pcap-worker` and skip without it.
 
 ## Limitations
 
@@ -219,23 +237,3 @@ Go tests use a local authoritative DNS server (`internal/testutil`) speaking the
 * Monitoring intervals are ≥ 30 s; the scheduler ticks every 10 s.
 * PCAP results are kept for 24 h (last 10 analyses).
 * No authentication or multi-user support (by design: local tool).
-
-## Documentation
-
-- [usage.md](usage.md) — how to use DNS Sentinel: every dashboard page, monitoring and webhooks, PCAP analysis, CLI commands, API examples, tips and troubleshooting
-- [docs/CHANGES-v2.md](docs/CHANGES-v2.md) — everything that changed since version 0.5, bug by bug
-
-## Changelog
-
-- **v2.0.1** — fixed the stale `TestAnalyzeSecurityMissingRecords` (it now matches the documented v2 NXDOMAIN policy), committed the previously missing vendored Chart.js, repaired `.gitignore`, made `make test` build the PCAP worker first, removed a Rust dead-code warning. See [docs/CHANGES-v2.md](docs/CHANGES-v2.md) for the full list, including every bug fixed since 0.5.
-- **v2.0.0** — the dashboard, investigations, monitoring, PCAP analyzer and scoring rewrite described in [docs/CHANGES-v2.md](docs/CHANGES-v2.md).
-
-## License
-
-DNS Sentinel is released under the [MIT License](LICENSE).
-
-You are free to use, modify, distribute, and build upon this software, subject to the terms of the license.
-
-See the [LICENSE](LICENSE) file for the complete license text.
-
-**Copyright © 2026 Sanwal Bhatti.**

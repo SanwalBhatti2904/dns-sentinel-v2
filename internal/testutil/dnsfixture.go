@@ -139,5 +139,15 @@ func (f *DNSFixture) handle(w dns.ResponseWriter, r *dns.Msg) {
 	for _, rr := range rrs {
 		m.Answer = append(m.Answer, dns.Copy(rr))
 	}
+	// Like a validating-aware server, add covering RRSIGs when the client sets DO.
+	if opt := r.IsEdns0(); opt != nil && opt.Do() && q.Qtype != dns.TypeRRSIG && len(rrs) > 0 {
+		f.mu.RLock()
+		for _, sig := range f.records[key(q.Name, dns.TypeRRSIG)] {
+			if s, ok := sig.(*dns.RRSIG); ok && s.TypeCovered == q.Qtype {
+				m.Answer = append(m.Answer, dns.Copy(sig))
+			}
+		}
+		f.mu.RUnlock()
+	}
 	w.WriteMsg(m)
 }

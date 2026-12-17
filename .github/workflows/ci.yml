@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    name: ${{ matrix.os }} / Go ${{ matrix.go }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest,  go: '1.21' }   # the minimum supported Go
+          - { os: ubuntu-latest,  go: stable }
+          - { os: windows-latest, go: stable }
+          - { os: macos-latest,   go: stable }
+    env:
+      CGO_ENABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ matrix.go }}
+          cache-dependency-path: go.sum
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Rust tests
+        run: cargo test --locked --manifest-path rust/dns-pcap-worker/Cargo.toml
+
+      - name: Build Rust worker
+        shell: bash
+        run: |
+          ext=""; [ "$RUNNER_OS" = "Windows" ] && ext=".exe"
+          cargo build --release --locked --manifest-path rust/dns-pcap-worker/Cargo.toml
+          mkdir -p bin
+          cp "rust/dns-pcap-worker/target/release/dns-pcap-worker$ext" "bin/dns-pcap-worker$ext"
+
+      - name: Go vet
+        run: go vet ./...
+
+      - name: Go tests
+        run: go test ./...
+
+      - name: Go tests with race detector (Linux)
+        if: runner.os == 'Linux'
+        run: go test -race ./...
+
+      - name: Build Go program
+        shell: bash
+        run: |
+          ext=""; [ "$RUNNER_OS" = "Windows" ] && ext=".exe"
+          go build -trimpath -o "bin/dns-sentinel$ext" ./cmd/dns-sentinel
+          "./bin/dns-sentinel$ext" version
+
+      - name: Smoke test (start server, query API and dashboard)
+        shell: bash
+        run: |
+          ext=""; [ "$RUNNER_OS" = "Windows" ] && ext=".exe"
+          mkdir -p data
+          "./bin/dns-sentinel$ext" serve --port 18080 > server.log 2>&1 &
+          pid=$!
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:18080/api/v1/health > health.json && break; sleep 1; done
+          cat health.json
+          grep -q '"status":"ok"' health.json
+          grep -q '"pcap_worker":true' health.json
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18080/)" = "200"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18080/static/css/app.css)" = "200"
+          kill $pid || true
+          cat server.log
