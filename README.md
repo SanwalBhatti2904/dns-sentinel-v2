@@ -237,3 +237,11 @@ Go tests use a local authoritative DNS server (`internal/testutil`) speaking the
 * Monitoring intervals are ≥ 30 s; the scheduler ticks every 10 s.
 * PCAP results are kept for 24 h (last 10 analyses).
 * No authentication or multi-user support (by design: local tool).
+
+## License
+
+DNS Sentinel is open source under the **[MIT License](LICENSE)**: Copyright (c) 2026 Sanwal Bhatti.
+
+* Third-party components (Go modules, Rust crates, SQLite, Chart.js) keep their own licenses: see [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md).
+* Please read the [responsible-use notes and disclaimer](docs/RESPONSIBLE-USE.md); the tool is meant for domains and networks you are authorised to assess.
+* Report security problems privately as described in [`SECURITY.md`](SECURITY.md).
