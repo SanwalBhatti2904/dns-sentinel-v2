@@ -12,27 +12,35 @@ bin/
 # Output of the go coverage tool
 *.out
 
-# Dependency directories
-vendor/
+# Go vendoring directory at the repository root only.
+# (Must be anchored: web/static/vendor/ holds Chart.js and MUST be committed.)
+/vendor/
 
 # Rust build output
 rust/**/target/
+
+# Local toolchains created by the Linux installer
+.toolchain/
 
 # IDE
 .vscode/
 .idea/
 
-# Database and local data
-data/*.db
-data/*.db-journal
-data/*.db-wal
-data/*.db-shm
-data/test_monitor.db
+# Databases and local data (anywhere in the tree)
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.bak
+data/pcap_results/
 reports/
+release/
+
+# Node (only used for optional local UI tests)
+node_modules/
 
 # OS
 .DS_Store
-Thumbs.dbdata/*.bak
-data/pcap_results/
-release/
-node_modules/
+Thumbs.db
+!data/.gitkeep
+!tests/data/.gitkeep
