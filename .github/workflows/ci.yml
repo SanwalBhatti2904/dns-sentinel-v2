@@ -18,6 +18,7 @@ jobs:
           - { os: macos-latest,   go: stable }
     env:
       CGO_ENABLED: '1'
+      DNS_SENTINEL_SKIP_LIVE: '1'   # CI uses the local test DNS server, not public resolvers
     steps:
       - uses: actions/checkout@v4
 
