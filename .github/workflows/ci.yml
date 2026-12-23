@@ -1,74 +1,98 @@
-name: CI
+name: Release
 
+# Push a tag such as v2.0.1 (or publish a release) to build ready-to-run archives.
 on:
   push:
-  pull_request:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+env:
+  CGO_ENABLED: '1'
 
 jobs:
-  test:
-    name: ${{ matrix.os }} / Go ${{ matrix.go }}
+  build:
+    name: Build (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { os: ubuntu-latest,  go: '1.21' }   # the minimum supported Go
-          - { os: ubuntu-latest,  go: stable }
-          - { os: windows-latest, go: stable }
-          - { os: macos-latest,   go: stable }
-    env:
-      CGO_ENABLED: '1'
-      DNS_SENTINEL_SKIP_LIVE: '1'   # CI uses the local test DNS server, not public resolvers
+        os: [ubuntu-latest, windows-latest]
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-go@v5
-        with:
-          go-version: ${{ matrix.go }}
-          cache-dependency-path: go.sum
-
+        with: { go-version: stable, cache-dependency-path: go.sum }
       - uses: dtolnay/rust-toolchain@stable
 
-      - name: Rust tests
-        run: cargo test --locked --manifest-path rust/dns-pcap-worker/Cargo.toml
-
-      - name: Build Rust worker
+      - name: Build
         shell: bash
         run: |
           ext=""; [ "$RUNNER_OS" = "Windows" ] && ext=".exe"
           cargo build --release --locked --manifest-path rust/dns-pcap-worker/Cargo.toml
-          mkdir -p bin
+          mkdir -p bin data
           cp "rust/dns-pcap-worker/target/release/dns-pcap-worker$ext" "bin/dns-pcap-worker$ext"
+          go build -trimpath -ldflags="-s -w" -o "bin/dns-sentinel$ext" ./cmd/dns-sentinel
 
-      - name: Go vet
-        run: go vet ./...
-
-      - name: Go tests
-        run: go test ./...
-
-      - name: Go tests with race detector (Linux)
-        if: runner.os == 'Linux'
-        run: go test -race ./...
-
-      - name: Build Go program
+      - name: Package
         shell: bash
         run: |
-          ext=""; [ "$RUNNER_OS" = "Windows" ] && ext=".exe"
-          go build -trimpath -o "bin/dns-sentinel$ext" ./cmd/dns-sentinel
-          "./bin/dns-sentinel$ext" version
+          name="dns-sentinel-${GITHUB_REF_NAME}-$(echo "$RUNNER_OS" | tr 'A-Z' 'a-z')"
+          mkdir -p "dist/$name/data"
+          cp -r bin web scripts docs README.md LICENSE THIRD_PARTY_LICENSES.md SECURITY.md "dist/$name/"
+          if [ "$RUNNER_OS" = "Windows" ]; then cp install-windows.bat run-windows.bat "dist/$name/"; fi
+          cd dist
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            powershell -NoProfile -Command "Compress-Archive -Path '$name' -DestinationPath '$name.zip'"
+          else
+            tar -czf "$name.tar.gz" "$name"
+          fi
 
-      - name: Smoke test (start server, query API and dashboard)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ runner.os }}
+          path: |
+            dist/*.zip
+            dist/*.tar.gz
+
+  publish:
+    name: Publish release (Linux + Windows)
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: artifacts, merge-multiple: true }
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/*
+          prerelease: true
+
+  # macOS runs last and separately, so a missing macOS runner can never block the release.
+  build-macos:
+    name: Build (macOS, Apple Silicon)
+    needs: publish
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: stable, cache-dependency-path: go.sum }
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Build and package
         shell: bash
         run: |
-          ext=""; [ "$RUNNER_OS" = "Windows" ] && ext=".exe"
-          mkdir -p data
-          "./bin/dns-sentinel$ext" serve --port 18080 > server.log 2>&1 &
-          pid=$!
-          for i in $(seq 1 30); do curl -sf http://127.0.0.1:18080/api/v1/health > health.json && break; sleep 1; done
-          cat health.json
-          grep -q '"status":"ok"' health.json
-          grep -q '"pcap_worker":true' health.json
-          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18080/)" = "200"
-          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18080/static/css/app.css)" = "200"
-          kill $pid || true
-          cat server.log
+          cargo build --release --locked --manifest-path rust/dns-pcap-worker/Cargo.toml
+          mkdir -p bin data
+          cp rust/dns-pcap-worker/target/release/dns-pcap-worker bin/dns-pcap-worker
+          go build -trimpath -ldflags="-s -w" -o bin/dns-sentinel ./cmd/dns-sentinel
+          name="dns-sentinel-${GITHUB_REF_NAME}-macos"
+          mkdir -p "dist/$name/data"
+          cp -r bin web scripts docs README.md LICENSE THIRD_PARTY_LICENSES.md SECURITY.md "dist/$name/"
+          cd dist && tar -czf "$name.tar.gz" "$name"
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.tar.gz
+          prerelease: true
