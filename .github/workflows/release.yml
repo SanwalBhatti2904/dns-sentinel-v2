@@ -1,19 +1,26 @@
 name: Release
 
-# Push a tag such as v2.0.0 to build ready-to-run archives for Linux, Windows and macOS.
+# Push a tag such as v2.0.2 (or publish a release) to build ready-to-run
+# archives for Linux and Windows and attach them to the release.
 on:
   push:
     tags: ['v*']
+
+permissions:
+  contents: write
+
+env:
+  CGO_ENABLED: '1'
 
 jobs:
   build:
     name: Build (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
     strategy:
+      fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
-    env:
-      CGO_ENABLED: '1'
+        os: [ubuntu-latest, windows-latest]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -34,8 +41,8 @@ jobs:
         run: |
           name="dns-sentinel-${GITHUB_REF_NAME}-$(echo "$RUNNER_OS" | tr 'A-Z' 'a-z')"
           mkdir -p "dist/$name/data"
-          cp -r bin web scripts docs README.md "dist/$name/"
-          [ "$RUNNER_OS" = "Windows" ] && cp install-windows.bat run-windows.bat "dist/$name/"
+          cp -r bin web scripts docs README.md LICENSE THIRD_PARTY_LICENSES.md SECURITY.md "dist/$name/"
+          if [ "$RUNNER_OS" = "Windows" ]; then cp install-windows.bat run-windows.bat "dist/$name/"; fi
           cd dist
           if [ "$RUNNER_OS" = "Windows" ]; then
             powershell -NoProfile -Command "Compress-Archive -Path '$name' -DestinationPath '$name.zip'"
@@ -51,10 +58,9 @@ jobs:
             dist/*.tar.gz
 
   publish:
+    name: Publish release
     needs: build
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
       - uses: actions/download-artifact@v4
         with: { path: artifacts, merge-multiple: true }
