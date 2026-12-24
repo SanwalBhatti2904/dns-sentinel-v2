@@ -1,7 +1,7 @@
 name: Release
 
-# Push a tag such as v2.0.2 (or publish a release) to build ready-to-run
-# archives for Linux and Windows and attach them to the release.
+# Push a tag such as v2.0.2 to build ready-to-run archives for Linux and Windows
+# and attach them to the release.
 on:
   push:
     tags: ['v*']
@@ -67,3 +67,4 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           files: artifacts/*
+          prerelease: true
